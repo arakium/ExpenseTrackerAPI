@@ -96,12 +96,14 @@ def create_expense_route(user_id: int):
     return jsonify(expense.to_dict()), 201
 
 @app.route ("/expenses/<int:expense_id>", methods=["DELETE"])
+@auth_required
 def delete_expense_route(user_id: int, expense_id: int):
     repo = ExpenseRepo(get_connection())
     expense_service.delete_expense(repo, user_id, expense_id)
     return "", 204
 
 @app.route("/expenses/<int:expense_id>", methods=["PUT"])
+@auth_required
 def update_expense_route(user_id: int, expense_id: int):
     data = _require_json_object()
 
