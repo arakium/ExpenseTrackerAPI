@@ -21,23 +21,28 @@ def _require_json_object():
         raise ValidationError("Request body must be a JSON object.")
     return data
 
+
 def auth_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
         auth_header = request.headers.get("Authorization")
         user_id = get_current_user_id(auth_header)
         return f(user_id=user_id, *args, **kwargs)
+
     return decorated
+
 
 def _require_fields(data: dict, fields: tuple[str, ...]) -> None:
     missing = [field for field in fields if field not in data]
     if missing:
         raise ValidationError({field: "This field is required." for field in missing})
 
+
 @app.errorhandler(AppError)
 def handle_app_error(e: AppError):
     """Catches ANY AppError raised anywhere in the app and formats it."""
     return jsonify({"error": e.errors}), e.status_code
+
 
 @app.route("/signup", methods=["POST"])
 def signup_route():
@@ -53,6 +58,7 @@ def signup_route():
     )
     return jsonify(user.to_public_dict()), 201
 
+
 @app.route("/login", methods=["POST"])
 def login_route():
     data = _require_json_object()
@@ -60,7 +66,8 @@ def login_route():
     token = login(repo, data.get("identifier"), data.get("password"))
     return jsonify({"token": token}), 200
 
-@app.route ("/expenses", methods=["GET"])
+
+@app.route("/expenses", methods=["GET"])
 @auth_required
 def get_expenses_route(user_id: int):
     filter_type = request.args.get("filter")
@@ -80,7 +87,8 @@ def get_expenses_route(user_id: int):
     expenses = repo.get_expenses(user_id, start_date, end_date, limit)
     return jsonify([expense.to_dict() for expense in expenses]), 200
 
-@app.route ("/expenses", methods=["POST"])
+
+@app.route("/expenses", methods=["POST"])
 @auth_required
 def create_expense_route(user_id: int):
     data = _require_json_object()
@@ -88,19 +96,21 @@ def create_expense_route(user_id: int):
     repo = ExpenseRepo(get_connection())
     expense = add_expense(
         repo=repo,
-        cost = data.get("cost"),
-        description = data.get("description"),
-        category_id= data.get("category_id"),
-        user_id = user_id
+        cost=data.get("cost"),
+        description=data.get("description"),
+        category_id=data.get("category_id"),
+        user_id=user_id
     )
     return jsonify(expense.to_dict()), 201
 
-@app.route ("/expenses/<int:expense_id>", methods=["DELETE"])
+
+@app.route("/expenses/<int:expense_id>", methods=["DELETE"])
 @auth_required
 def delete_expense_route(user_id: int, expense_id: int):
     repo = ExpenseRepo(get_connection())
     expense_service.delete_expense(repo, user_id, expense_id)
     return "", 204
+
 
 @app.route("/expenses/<int:expense_id>", methods=["PUT"])
 @auth_required
